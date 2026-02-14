@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loading Game...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #000;
+            color: #fff;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        #gameFrame {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100vh;
+            border: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10000;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            color: #f44336;
+            background: #222;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 500px;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Loading game...</p>
+    </div>
+
+    <iframe id="gameFrame" style="display: none;"></iframe>
+
+    <script>
+        // Get URL parameter
+        const params = new URLSearchParams(window.location.search);
+        const gameUrl = params.get('url');
+        const gameName = params.get('name') || 'Game';
+
+        if (!gameUrl) {
+            document.getElementById('loading').innerHTML = '<div class="error"><h2>Error</h2><p>No game URL provided</p><a href="index.html" class="btn btn-back">← Back to Gallery</a></div>';
+        } else {
+            // Set page title
+            document.title = gameName;
+
+            // Load the game
+            const iframe = document.getElementById('gameFrame');
+            
+            fetch(gameUrl)
+                .then(response => response.text())
+                .then(html => {
+                    // Create a blob URL with the HTML content
+                    const blob = new Blob([html], { type: 'text/html' });
+                    const blobUrl = URL.createObjectURL(blob);
+                    
+                    iframe.src = blobUrl;
+                    iframe.onload = function() {
+                        document.getElementById('loading').style.display = 'none';
+                        iframe.style.display = 'block';
+                    };
+                })
+                .catch(error => {
+                    document.getElementById('loading').innerHTML = `
+                        <div class="error">
+                            <h2>Failed to Load Game</h2>
+                            <p>${error.message}</p>
+                            <p style="margin-top: 10px;">URL: ${gameUrl}</p>
+                            <a href="index.html" class="btn btn-back" style="margin-top: 15px; display: inline-block;">← Back to Gallery</a>
+                        </div>
+                    `;
+                });
+        }
+    </script>
+</body>
+</html>

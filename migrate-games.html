@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Migration Tool - gn-math</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #333;
+            color: #fff;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .container {
+            background: #444;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #4CAF50;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        button.success {
+            background: #4CAF50;
+        }
+        
+        button.success:hover {
+            background: #367C39;
+        }
+        
+        #gameList {
+            margin-top: 20px;
+        }
+        
+        .game-item {
+            background: #555;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .game-info {
+            flex: 1;
+        }
+        
+        .game-name {
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .game-url {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        
+        .game-actions button {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .status.local {
+            background: #4CAF50;
+        }
+        
+        .status.cdn {
+            background: #ff9800;
+        }
+        
+        .status.external {
+            background: #2196F3;
+        }
+        
+        #log {
+            background: #222;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+        
+        .log-success { color: #4CAF50; }
+        .log-error { color: #f44336; }
+        .log-info { color: #2196F3; }
+        
+        .instructions {
+            background: #555;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 Game Migration Tool</h1>
+    
+    <div class="container">
+        <div class="section instructions">
+            <h2>📋 How to Migrate Games</h2>
+            <ol>
+                <li>Click "Load Games from zones.json" to see all your games</li>
+                <li>For each CDN game, click "Download & Save" to fetch the HTML</li>
+                <li>Save the downloaded file to your <code>games/</code> folder</li>
+                <li>The file will be saved with the suggested name</li>
+                <li>Update your zones.json file manually or use the "Generate Updated zones.json" button</li>
+            </ol>
+        </div>
+        
+        <div class="section">
+            <h2>🎯 Actions</h2>
+            <button onclick="loadGames()" class="success">Load Games from zones.json</button>
+            <button onclick="downloadAllGames()">Download All CDN Games</button>
+            <button onclick="generateUpdatedJson()">Generate Updated zones.json</button>
+        </div>
+        
+        <div class="section">
+            <h2>📂 Games</h2>
+            <div id="gameList"></div>
+        </div>
+        
+        <div class="section">
+            <h2>📝 Log</h2>
+            <div id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const zonesURL = "https://cdn.jsdelivr.net/gh/gn-math/assets@main/zones.json";
+        const coverURL = "https://cdn.jsdelivr.net/gh/gn-math/covers@main";
+        const htmlURL = "https://cdn.jsdelivr.net/gh/gn-math/html@main";
+        let zones = [];
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = `log-${type}`;
+            logDiv.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        async function loadGames() {
+            try {
+                log('Fetching zones.json...', 'info');
+                const response = await fetch(zonesURL);
+                zones = await response.json();
+                log(`Loaded ${zones.length} games`, 'success');
+                displayGames();
+            } catch (error) {
+                log(`Error loading games: ${error}`, 'error');
+            }
+        }
+        
+        function getGameStatus(game) {
+            if (game.url === 'local' || game.slug) {
+                return { type: 'local', label: 'Local' };
+            } else if (game.url.startsWith('http')) {
+                return { type: 'external', label: 'External' };
+            } else {
+                return { type: 'cdn', label: 'CDN' };
+            }
+        }
+        
+        function displayGames() {
+            const listDiv = document.getElementById('gameList');
+            listDiv.innerHTML = '';
+            
+            zones.forEach((game, index) => {
+                const status = getGameStatus(game);
+                const slug = game.slug || game.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                
+                const gameDiv = document.createElement('div');
+                gameDiv.className = 'game-item';
+                gameDiv.innerHTML = `
+                    <div class="game-info">
+                        <div class="game-name">
+                            ${game.name}
+                            <span class="status ${status.type}">${status.label}</span>
+                        </div>
+                        <div class="game-url">
+                            ${status.type === 'cdn' ? 'Will be saved as: ' : ''}
+                            <code>games/${slug}.html</code>
+                        </div>
+                    </div>
+                    <div class="game-actions">
+                        ${status.type === 'cdn' ? `<button onclick="downloadGame(${index})">Download & Save</button>` : ''}
+                        ${status.type === 'external' ? `<button onclick="window.open('${game.url}', '_blank')">Open External</button>` : ''}
+                    </div>
+                `;
+                listDiv.appendChild(gameDiv);
+            });
+        }
+        
+        async function downloadGame(index) {
+            const game = zones[index];
+            const slug = game.slug || game.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const url = game.url.replace("{COVER_URL}", coverURL).replace("{HTML_URL}", htmlURL);
+            
+            try {
+                log(`Downloading ${game.name}...`, 'info');
+                const response = await fetch(url);
+                const html = await response.text();
+                
+                // Add navigation header to the game
+                const modifiedHtml = addNavigationToGame(html, game.name);
+                
+                // Create download
+                const blob = new Blob([modifiedHtml], { type: 'text/html' });
+                const downloadUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = `${slug}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(downloadUrl);
+                
+                log(`✓ Downloaded ${game.name} as ${slug}.html`, 'success');
+                log(`  Save this file to your games/ folder`, 'info');
+                
+                // Update game status
+                game.slug = slug;
+                game.url = 'local';
+                displayGames();
+            } catch (error) {
+                log(`✗ Failed to download ${game.name}: ${error}`, 'error');
+            }
+        }
+        
+        function addNavigationToGame(html, gameName) {
+            // Add a simple back button at the top of the game
+            const navHtml = `
+<div style="background: rgba(0,0,0,0.8); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 9999;">
+    <h2 style="margin: 0; color: white; font-family: Arial, sans-serif;">${gameName}</h2>
+    <a href="../index.html" style="color: white; text-decoration: none; padding: 8px 16px; background: #4CAF50; border-radius: 5px; font-family: Arial, sans-serif;">← Back to Gallery</a>
+</div>
+`;
+            
+            // Try to insert after <body> tag
+            if (html.includes('<body')) {
+                return html.replace(/<body[^>]*>/i, (match) => match + navHtml);
+            } else {
+                return navHtml + html;
+            }
+        }
+        
+        async function downloadAllGames() {
+            log('Starting batch download...', 'info');
+            for (let i = 0; i < zones.length; i++) {
+                const status = getGameStatus(zones[i]);
+                if (status.type === 'cdn') {
+                    await downloadGame(i);
+                    // Small delay to avoid overwhelming the browser
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            }
+            log('Batch download complete!', 'success');
+        }
+        
+        function generateUpdatedJson() {
+            const updatedZones = zones.map(game => {
+                const status = getGameStatus(game);
+                if (status.type === 'cdn') {
+                    const slug = game.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                    return {
+                        ...game,
+                        slug: slug,
+                        url: 'local'
+                    };
+                }
+                return game;
+            });
+            
+            const json = JSON.stringify(updatedZones, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'zones-updated.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            log('✓ Generated zones-updated.json', 'success');
+            log('  Replace your zones.json with this file after migrating all games', 'info');
+        }
+        
+        // Auto-load on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('Migration tool ready', 'info');
+            log('Click "Load Games from zones.json" to begin', 'info');
+        });
+    </script>
+</body>
+</html>

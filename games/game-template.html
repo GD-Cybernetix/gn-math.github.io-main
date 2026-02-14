@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Name - gn-math</title>
+    <style>
+        :root {
+            --bg-dark: #333;
+            --bg-light: #f4f4f4;
+            --text-dark: #000;
+            --text-light: #fff;
+            --border-dark: #666;
+            --border-light: #ddd;
+            --button-bg: #007bff;
+            --button-hover: #0056b3;
+            --back-button-bg: #4CAF50;
+            --back-button-hover: #367C39;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body:not(.dark-mode) {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+        }
+
+        .game-header {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        body:not(.dark-mode) .game-header {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-bottom-color: var(--border-light);
+        }
+
+        .game-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-back {
+            background-color: var(--back-button-bg);
+            color: white;
+        }
+
+        .btn-back:hover {
+            background-color: var(--back-button-hover);
+        }
+
+        .btn-toggle {
+            background-color: var(--button-bg);
+            color: white;
+        }
+
+        .btn-toggle:hover {
+            background-color: var(--button-hover);
+        }
+
+        .btn-fullscreen {
+            background-color: var(--button-bg);
+            color: white;
+        }
+
+        .btn-fullscreen:hover {
+            background-color: var(--button-hover);
+        }
+
+        .game-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: auto;
+        }
+
+        .game-content {
+            width: 100%;
+            max-width: 1200px;
+            /* Game-specific content goes here */
+        }
+
+        /* Fullscreen mode */
+        body.fullscreen-mode {
+            overflow: hidden;
+        }
+
+        body.fullscreen-mode .game-header {
+            display: none;
+        }
+
+        body.fullscreen-mode .game-container {
+            padding: 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        body.fullscreen-mode .game-content {
+            max-width: none;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="game-header">
+        <div class="game-title">Game Name</div>
+        <div class="game-controls">
+            <a href="../index.html" class="btn btn-back">← Back to Gallery</a>
+            <button onclick="toggleFullscreen()" class="btn btn-fullscreen">Fullscreen</button>
+            <button onclick="toggleDarkMode()" class="btn btn-toggle">Toggle Dark Mode</button>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div class="game-content">
+            <!-- 
+                INSTRUCTIONS FOR ADDING A NEW GAME:
+                
+                1. Copy this template file and rename it to your-game-name.html
+                2. Update the <title> tag with your game name
+                3. Update the .game-title div with your game name
+                4. Replace this comment section with your game code
+                5. Add any game-specific styles in a <style> tag or inline
+                6. Add any game-specific scripts in a <script> tag
+                
+                Your game content goes here!
+                This can include canvas elements, divs, images, etc.
+            -->
+            <h1 style="text-align: center;">Your Game Goes Here</h1>
+            <p style="text-align: center; margin-top: 20px;">
+                Replace this section with your game code.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Dark mode toggle
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        }
+
+        // Fullscreen toggle
+        function toggleFullscreen() {
+            document.body.classList.toggle('fullscreen-mode');
+        }
+
+        // Load dark mode preference
+        window.addEventListener('DOMContentLoaded', () => {
+            const darkMode = localStorage.getItem('darkMode');
+            if (darkMode === 'false') {
+                document.body.classList.remove('dark-mode');
+            }
+        });
+
+        // Exit fullscreen with ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.body.classList.contains('fullscreen-mode')) {
+                toggleFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>
